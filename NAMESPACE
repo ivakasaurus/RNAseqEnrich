@@ -3,3 +3,4 @@
 export(filter_genes)
 export(find_degs)
 export(import_counts)
+export(run_enrichment)
