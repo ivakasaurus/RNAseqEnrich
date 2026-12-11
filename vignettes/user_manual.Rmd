@@ -1,0 +1,104 @@
+---
+title: "RNAseqEnrich user manual"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{RNAseqEnrich user manual}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      fig.width = 8, fig.height = 6)
+```
+
+# Introduction
+
+`RNAseqEnrich` performs differential expression and enrichment analysis of
+RNA-seq count data. The analysis consists of six functions, which should be
+called in this order:
+
+1. `import_counts()` count table + sample table, `DGEList`
+2. `filter_genes()` `DGEList`, filtered, normalized `DGEList`
+3. `find_degs()` filtered `DGEList`,list with all tested genes and DEGs
+4. `export_degs()` DEG table, Excel file
+5. `run_enrichment()` DEG gene symbols, GO and KEGG results
+6. `plot_enrichment()` GO or KEGG result, plot
+
+# Installation
+
+The package is installed from GitHub with:
+
+```{r install, eval = FALSE}
+# install.packages("remotes")
+remotes::install_github("ivakasaurus/RNAseqEnrich", build_vignettes = TRUE)
+```
+
+# Example analysis
+
+The package includes the E-MTAB-2523 dataset (Hedegaard et al. 2014), with
+RNA-seq counts from 12 colorectal carcinoma and 6 normal colon samples.
+
+```{r load}
+library(RNAseqEnrich)
+counts_file <- system.file("extdata", "E-MTAB-2523.counts.txt",
+                           package = "RNAseqEnrich")
+samples_file <- system.file("extdata", "E-MTAB-2523_sample_table.txt",
+                            package = "RNAseqEnrich")
+```
+
+## 1. Import data
+
+`import_counts()` reads both files and checks that the samples match. The `ref_level` argument sets which group is the reference, so that log2 fold changes are always
+calculated as the other group (carcinoma) relative to the reference (normal).
+
+```{r import}
+dge <- import_counts(counts_file, samples_file,
+                     sample_col = "sample", group_col = "disease",
+                     ref_level = "normal")
+table(dge$samples$group)
+```
+
+## 2. Filter low-expressed genes
+
+Genes with too few counts to be tested reliably are removed, and library sizes are normalized with the TMM method.
+
+```{r filter}
+dge <- filter_genes(dge, min_count = 10)
+```
+
+## 3. Differential expression analysis
+
+`find_degs()` fits an edgeR quasi-likelihood model and filters the genes on FDR and absolute log2 fold change. A positive logFC means higher expression in carcinoma than in normal tissue.
+
+```{r degs}
+res <- find_degs(dge, fdr = 0.05, lfc = 1)
+head(res$degs)
+```
+
+## 4. Export the DEGs to Excel
+
+```{r export}
+export_degs(res$degs, file = file.path(tempdir(), "E-MTAB-2523_DEGs.xlsx"))
+```
+
+## 5. Enrichment analysis
+
+`run_enrichment()` tests whether GO terms and KEGG pathways are over-represented among the DEGs. All tested genes are used as background.
+
+```{r enrichment}
+enr <- run_enrichment(res$degs$gene, universe = res$all_genes$gene,
+                      ontology = "BP", fdr = 0.05, kegg = TRUE)
+head(as.data.frame(enr$go)[, c("Description", "p.adjust", "Count")])
+```
+
+## 6. Plot the results
+
+```{r plots}
+
+plot_enrichment(enr$go, type = "dotplot")
+
+fc <- setNames(res$degs$logFC, res$degs$gene)
+plot_enrichment(enr$go, type = "cnetplot", fold_change = fc)
+
+plot_enrichment(enr$kegg, type = "treeplot")
+```
