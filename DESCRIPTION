@@ -1,0 +1,27 @@
+Package: RNAseqEnrich
+Type: Package
+Title: Enrichment Analysis of RNA-seq Data
+Version: 0.1.0
+Authors@R: person("Ivan", "Karpenko", email = "biglancer2004@gmail.com", role = c("aut", "cre"))
+Description: Performs differential expression analysis of RNA-seq count data with edgeR, followed by GO and KEGG over-representation analysis with clusterProfiler.
+URL: https://github.com/ivakasaurus/RNAseqEnrich
+BugReports: https://github.com/ivakasaurus/RNAseqEnrich/issues
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends:
+    R (>= 4.1.0)
+Imports:
+    edgeR,
+    clusterProfiler,
+    enrichplot,
+    org.Hs.eg.db,
+    openxlsx,
+    ggplot2,
+    stats,
+    utils
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
